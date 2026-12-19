@@ -6,7 +6,13 @@ region = "ap-south-1"
 capabilities = "CAPABILITY_IAM"
 resolve_s3 = true
 confirm_changeset = true
+s3_prefix = "rykn"
+parameter_overrides = "State=\"DISABLED\""
+image_repositories = []
 
 [default.build.parameters]
 cached = true
 parallel = true
+
+[default.global.parameters]
+region = "ap-south-1"

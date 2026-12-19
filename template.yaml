@@ -1,0 +1,178 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Ruko Ya Niklo? — DynamoDB table, HTTP API, API Lambdas, live METAR ingest.
+
+Parameters:
+  State:
+    Type: String
+    Default: DISABLED
+    AllowedValues: [ENABLED, DISABLED]
+    Description: Enable/disable the 15-min live METAR ingest schedule.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    MemorySize: 512
+    Timeout: 10
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref RyknTable
+        MOCK: "1"
+
+Resources:
+  RyknTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: rykn
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+  EngineLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: rykn-engine
+      ContentUri: engine/
+      CompatibleRuntimes:
+        - python3.12
+      RetentionPolicy: Delete
+    Metadata:
+      BuildMethod: python3.12
+
+  RyknHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: ["GET", "POST", "OPTIONS"]
+        AllowHeaders: ["Content-Type"]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+
+  VerdictFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/api/
+      Handler: verdict.handler
+      Layers:
+        - !Ref EngineLayer
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref RyknTable
+      Events:
+        PostVerdict:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RyknHttpApi
+            Path: /v1/verdict
+            Method: post
+
+  ConditionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/api/
+      Handler: conditions.handler
+      Layers:
+        - !Ref EngineLayer
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref RyknTable
+      Events:
+        GetConditions:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RyknHttpApi
+            Path: /v1/conditions
+            Method: get
+
+  ReplayFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/api/
+      Handler: replay.handler
+      Layers:
+        - !Ref EngineLayer
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref RyknTable
+      Events:
+        GetReplay:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RyknHttpApi
+            Path: /v1/replay/{date}
+            Method: get
+
+  ProofFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/api/
+      Handler: proof.handler
+      Layers:
+        - !Ref EngineLayer
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref RyknTable
+      Events:
+        GetProof:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RyknHttpApi
+            Path: /v1/proof
+            Method: get
+
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/api/
+      Handler: health.handler
+      Layers:
+        - !Ref EngineLayer
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref RyknTable
+      Events:
+        GetHealth:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RyknHttpApi
+            Path: /v1/health
+            Method: get
+
+  IngestLiveFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/ingest_live/
+      Handler: handler.handler
+      MemorySize: 256
+      Timeout: 30
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref RyknTable
+      Policies:
+        - DynamoDBWritePolicy:
+            TableName: !Ref RyknTable
+      Events:
+        Every15Min:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: "rate(15 minutes)"
+            State: !Ref State
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for the /v1 HTTP API (default stage)
+    Value: !Sub "https://${RyknHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  TableName:
+    Description: DynamoDB table name
+    Value: !Ref RyknTable

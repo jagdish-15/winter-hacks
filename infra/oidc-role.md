@@ -7,6 +7,21 @@ ARN as a repo secret.
 Replace `<ACCOUNT_ID>` with your 12-digit AWS account ID everywhere below. Region is `ap-south-1`.
 Trust is limited to **`jagdish-15/winter-hacks`**, branch **`main`**.
 
+## Shortcut: Steps 1–3 in one command
+
+Once the AWS CLI is configured with your own credentials, this does the provider, the role and the
+policy, fills in your account ID for you, and prints the role ARN for Step 4:
+
+```bash
+aws configure
+bash scripts/setup-oidc.sh
+```
+
+It is idempotent — re-running updates the trust policy and permissions in place. The policy
+documents it applies live in [`github-oidc-trust-policy.json`](github-oidc-trust-policy.json) and
+[`github-oidc-deploy-policy.json`](github-oidc-deploy-policy.json); review or edit those rather
+than the script. The manual walkthrough below is the same thing step by step.
+
 ---
 
 ## Step 1 — Create the GitHub OIDC identity provider
@@ -29,28 +44,9 @@ aws iam create-open-id-connect-provider --url https://token.actions.githubuserco
 
 ## Step 2 — Create the deploy role
 
-Save as `trust-policy.json`:
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Principal": {
-        "Federated": "arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"
-      },
-      "Action": "sts:AssumeRoleWithWebIdentity",
-      "Condition": {
-        "StringEquals": {
-          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:jagdish-15/winter-hacks:ref:refs/heads/main"
-        }
-      }
-    }
-  ]
-}
-```
+The trust policy is [`github-oidc-trust-policy.json`](github-oidc-trust-policy.json). Copy it,
+replacing `<ACCOUNT_ID>` with your account ID, `<REPO>` with `jagdish-15/winter-hacks` and
+`<BRANCH>` with `main`.
 
 `StringEquals` on `sub` (not `StringLike`) means only pushes to `main` in that exact repo can
 assume this role. Pull requests from forks cannot.
@@ -63,45 +59,10 @@ aws iam create-role --role-name rykn-github-deploy --assume-role-policy-document
 
 ## Step 3 — Attach deploy permissions
 
-Save as `deploy-policy.json`. Covers exactly what `sam deploy` touches for this stack:
+The permissions policy is [`github-oidc-deploy-policy.json`](github-oidc-deploy-policy.json) —
+copy it with `<ACCOUNT_ID>` replaced. It covers exactly what `sam deploy` touches for this stack:
 CloudFormation, the SAM artifact bucket, Lambda, API Gateway, DynamoDB, EventBridge Scheduler,
 CloudWatch Logs, and the IAM roles SAM creates for the functions.
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "CloudFormation",
-      "Effect": "Allow",
-      "Action": ["cloudformation:*"],
-      "Resource": [
-        "arn:aws:cloudformation:ap-south-1:<ACCOUNT_ID>:stack/rykn/*",
-        "arn:aws:cloudformation:ap-south-1:<ACCOUNT_ID>:stack/aws-sam-cli-managed-default/*",
-        "arn:aws:cloudformation:ap-south-1:aws:transform/Serverless-2016-10-31"
-      ]
-    },
-    {
-      "Sid": "SamArtifactBucket",
-      "Effect": "Allow",
-      "Action": ["s3:CreateBucket", "s3:PutObject", "s3:GetObject", "s3:ListBucket", "s3:GetBucketLocation", "s3:PutBucketPolicy", "s3:PutBucketTagging", "s3:PutBucketVersioning", "s3:PutEncryptionConfiguration", "s3:PutBucketPublicAccessBlock", "s3:GetBucketPolicy", "s3:GetEncryptionConfiguration"],
-      "Resource": ["arn:aws:s3:::aws-sam-cli-managed-default*", "arn:aws:s3:::aws-sam-cli-managed-default*/*"]
-    },
-    {
-      "Sid": "StackResources",
-      "Effect": "Allow",
-      "Action": ["lambda:*", "apigateway:*", "dynamodb:*", "scheduler:*", "logs:*"],
-      "Resource": "*"
-    },
-    {
-      "Sid": "FunctionRoles",
-      "Effect": "Allow",
-      "Action": ["iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:PassRole", "iam:TagRole", "iam:AttachRolePolicy", "iam:DetachRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies"],
-      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/rykn-*"
-    }
-  ]
-}
-```
 
 ```bash
 aws iam put-role-policy --role-name rykn-github-deploy --policy-name rykn-deploy --policy-document file://deploy-policy.json
@@ -110,8 +71,8 @@ aws iam get-role --role-name rykn-github-deploy --query Role.Arn --output text
 
 That last command prints the role ARN for Step 4.
 
-> If a deploy fails with `AccessDenied` on a resource not listed above, add that one action rather
-> than widening to `AdministratorAccess`.
+> If a deploy fails with `AccessDenied` on an action the policy does not cover, add that one action
+> rather than widening to `AdministratorAccess`.
 
 ---
 

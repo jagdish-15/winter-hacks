@@ -1,22 +1,35 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
-import { postVerdict } from "../api";
+import { VERDICT_STATES, postVerdict } from "../api";
+import FreeChoiceBanner from "../components/FreeChoiceBanner";
+import FreshnessStamp from "../components/FreshnessStamp";
+import OddsStrip from "../components/OddsStrip";
+import VerdictCard from "../components/VerdictCard";
+import { IST_OFFSET } from "../ist";
 import { PRIYA } from "../presets";
 import type { VerdictRequest, VerdictResponse } from "../types";
 
-// B4 turns this into the real verdict card (F2-F5). For now it just proves the
-// request round-trips and renders whatever the API or the fixture returns.
+/** `?t=09:00` freezes the clock on the request's own date (SPEC §9). */
+function atTime(request: VerdictRequest, t: string | null): VerdictRequest {
+  if (!t) return request;
+  return { ...request, now: `${request.scheduled_dep.slice(0, 10)}T${t}${IST_OFFSET}` };
+}
+
 export default function Verdict() {
   const location = useLocation();
   const [params] = useSearchParams();
   const [response, setResponse] = useState<VerdictResponse | null>(null);
 
+  const forced = params.get("fixture");
+  const forcedResponse = forced ? VERDICT_STATES[forced] : undefined;
+
   const fromForm = (location.state as { request?: VerdictRequest } | null)?.request;
-  const request = fromForm ?? (params.get("preset") === "priya" ? PRIYA : null);
+  const base = fromForm ?? (params.get("preset") === "priya" ? PRIYA : null);
+  const request = base ? atTime(base, params.get("t")) : null;
 
   useEffect(() => {
-    if (!request) return;
+    if (forcedResponse || !request) return;
     let live = true;
     postVerdict(request).then((result) => {
       if (live) setResponse(result);
@@ -24,39 +37,47 @@ export default function Verdict() {
     return () => {
       live = false;
     };
-    // The request object is rebuilt each render, so key the effect on its content.
-  }, [JSON.stringify(request)]);
+    // The request is rebuilt each render, so key the effect on its content.
+  }, [JSON.stringify(request), forcedResponse]);
 
-  if (!request) {
+  const shown = forcedResponse ?? response;
+
+  if (!forcedResponse && !request) {
     return (
       <div>
-        <p className="mb-4">No flight details yet.</p>
-        <Link className="underline" to="/">
+        <p className="mb-4 text-lg">No flight details yet.</p>
+        <Link className="text-lg underline" to="/">
           Start from the check form
         </Link>
       </div>
     );
   }
 
-  if (!response) {
-    return <p>Working it out…</p>;
+  if (!shown) {
+    return <p className="text-lg">Working it out…</p>;
   }
 
   return (
     <div className="space-y-4">
-      <p className="text-4xl font-bold">{response.verdict.replace("_", " ")}</p>
-      <p className="text-lg">{response.why}</p>
-      <p>
-        {Math.round(response.p_in_time * 100)}% · based on {response.n_mornings} similar mornings
-        {response.low_confidence ? " · low confidence" : ""}
-      </p>
-      <p className="text-sm text-neutral-600">
-        Latest observation {response.conditions.obs_time} · {response.conditions.vis_m} m ·{" "}
-        {response.conditions.age_min} min ago{response.conditions.stale ? " · stale" : ""}
-      </p>
-      <Link className="underline" to="/">
-        Check another flight
-      </Link>
+      <VerdictCard response={shown} />
+      <OddsStrip response={shown} />
+      {shown.free_choice.active && <FreeChoiceBanner freeChoice={shown.free_choice} />}
+      <FreshnessStamp conditions={shown.conditions} />
+
+      <div className="flex items-center justify-between pt-2">
+        <Link className="text-base underline" to="/">
+          Check another flight
+        </Link>
+        <Link className="text-base underline" to="/proof">
+          How accurate is this?
+        </Link>
+      </div>
+
+      {forced && (
+        <p data-dev-badge className="text-xs text-neutral-500">
+          fixture: {forced}
+        </p>
+      )}
     </div>
   );
 }

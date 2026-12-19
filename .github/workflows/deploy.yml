@@ -28,18 +28,6 @@ jobs:
         with:
           use-installer: true
 
-      # TEMPORARY: prints what GitHub actually sends so the trust policy can be
-      # matched against it. Delete this step once the deploy goes green.
-      - name: Debug OIDC claims
-        env:
-          ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-        run: |
-          echo "secret length: ${#ROLE_ARN} (expected 49)"
-          echo "secret starts: ${ROLE_ARN:0:20}"
-          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" | jq -r '.value')
-          echo "$TOKEN" | cut -d. -f2 | python3 -c "import sys,base64,json; p=sys.stdin.read().strip(); p+='='*(-len(p)%4); c=json.loads(base64.urlsafe_b64decode(p)); print(json.dumps({k:c.get(k) for k in ('iss','aud','sub','repository','ref','workflow')}, indent=1))"
-
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}

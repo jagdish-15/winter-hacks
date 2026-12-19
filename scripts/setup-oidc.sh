@@ -14,6 +14,11 @@ set -euo pipefail
 
 REPO="${REPO:-jagdish-15/winter-hacks}"
 BRANCH="${BRANCH:-main}"
+# GitHub puts immutable numeric IDs in the OIDC subject claim, so the token says
+# repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:... and not the plain repo path.
+# The trust policy accepts both forms. Re-read these after moving the repo with:
+#   gh api repos/<owner>/<repo> --jq '"\(.owner.login)@\(.owner.id)/\(.name)@\(.id)"'
+REPO_IDS="${REPO_IDS:-jagdish-15@186592959/winter-hacks@1500337432}"
 ROLE_NAME="${ROLE_NAME:-rykn-github-deploy}"
 POLICY_NAME="rykn-deploy"
 PROVIDER_HOST="token.actions.githubusercontent.com"
@@ -62,6 +67,7 @@ fi
 
 TRUST_JSON="$(sed \
   -e "s|<ACCOUNT_ID>|${ACCOUNT_ID}|g" \
+  -e "s|<REPO_IDS>|${REPO_IDS}|g" \
   -e "s|<REPO>|${REPO}|g" \
   -e "s|<BRANCH>|${BRANCH}|g" \
   "$INFRA_DIR/github-oidc-trust-policy.json")"
@@ -95,8 +101,9 @@ ROLE_ARN="$(aws iam get-role --role-name "$ROLE_NAME" --query Role.Arn --output 
 echo
 echo "Role ARN: $ROLE_ARN"
 echo
-echo "Step 4 - add it as a repo secret (run this yourself):"
+echo "Only needed the first time, or if the ARN above ever changes -"
+echo "store it as a repo secret (run this yourself):"
 echo "  gh secret set AWS_DEPLOY_ROLE_ARN --body \"$ROLE_ARN\""
 echo
-echo "Step 5 - first deploy:"
-echo "  sam build && sam deploy --guided"
+echo "If the secret is already set, nothing else to do here: re-run the"
+echo "failed job on GitHub, or push to main for a fresh deploy."

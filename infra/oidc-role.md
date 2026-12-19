@@ -45,11 +45,26 @@ aws iam create-open-id-connect-provider --url https://token.actions.githubuserco
 ## Step 2 — Create the deploy role
 
 The trust policy is [`github-oidc-trust-policy.json`](github-oidc-trust-policy.json). Copy it,
-replacing `<ACCOUNT_ID>` with your account ID, `<REPO>` with `jagdish-15/winter-hacks` and
-`<BRANCH>` with `main`.
+replacing `<ACCOUNT_ID>` with your account ID, `<REPO>` with `jagdish-15/winter-hacks`,
+`<BRANCH>` with `main`, and `<REPO_IDS>` as described next.
 
-`StringEquals` on `sub` (not `StringLike`) means only pushes to `main` in that exact repo can
-assume this role. Pull requests from forks cannot.
+**The subject claim is not what most tutorials show.** GitHub sends immutable numeric IDs in it:
+
+```
+repo:jagdish-15@186592959/winter-hacks@1500337432:ref:refs/heads/main
+```
+
+not the plain `repo:jagdish-15/winter-hacks:ref:refs/heads/main`. A policy matching only the plain
+form fails every deploy with `Not authorized to perform sts:AssumeRoleWithWebIdentity`, which looks
+identical to a missing permission. Hence `<REPO_IDS>` — read the current values with:
+
+```bash
+gh api repos/jagdish-15/winter-hacks --jq '"\(.owner.login)@\(.owner.id)/\(.name)@\(.id)"'
+```
+
+The policy lists both forms, and `StringEquals` on a list is an OR, so it works whichever GitHub
+sends. `StringEquals` rather than `StringLike` means only pushes to `main` in that exact repo can
+assume the role — pull requests from forks cannot.
 
 ```bash
 aws iam create-role --role-name rykn-github-deploy --assume-role-policy-document file://trust-policy.json

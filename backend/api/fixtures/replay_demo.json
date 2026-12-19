@@ -1,0 +1,26 @@
+{
+  "_placeholder": true,
+  "date": "2024-01-13",
+  "deep_link": "/replay/2024-01-13?t=HH:MM",
+  "steps": [
+    {"t": "06:00", "vis_m": 50,    "airline_said": {"time": "08:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.70, "decide_by": null}, "reality": {"departures_count": 0, "status": "grounded"}},
+    {"t": "06:30", "vis_m": 60,    "airline_said": {"time": "08:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.65, "decide_by": null}, "reality": {"departures_count": 0, "status": "grounded"}},
+    {"t": "07:00", "vis_m": 75,    "airline_said": {"time": "08:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.60, "decide_by": null}, "reality": {"departures_count": 0, "status": "grounded"}},
+    {"t": "07:30", "vis_m": 90,    "airline_said": {"time": "09:00", "reconstructed": true}, "we_said": {"verdict": "DECIDE_BY", "p_in_time": 0.55, "decide_by": "08:30"}, "reality": {"departures_count": 0, "status": "grounded"}},
+    {"t": "08:00", "vis_m": 120,   "airline_said": {"time": "09:00", "reconstructed": true}, "we_said": {"verdict": "DECIDE_BY", "p_in_time": 0.50, "decide_by": "08:30"}, "reality": {"departures_count": 1, "status": "resuming"}},
+    {"t": "08:30", "vis_m": 150,   "airline_said": {"time": "09:00", "reconstructed": true}, "we_said": {"verdict": "DECIDE_BY", "p_in_time": 0.48, "decide_by": "09:00"}, "reality": {"departures_count": 2, "status": "resuming"}},
+    {"t": "09:00", "vis_m": 200,   "airline_said": {"time": "10:00", "reconstructed": true}, "we_said": {"verdict": "DECIDE_BY", "p_in_time": 0.45, "decide_by": "09:30"}, "reality": {"departures_count": 3, "status": "resuming"}},
+    {"t": "09:30", "vis_m": 350,   "airline_said": {"time": "10:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.68, "decide_by": null}, "reality": {"departures_count": 5, "status": "resuming"}},
+    {"t": "10:00", "vis_m": 600,   "airline_said": {"time": "10:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.78, "decide_by": null}, "reality": {"departures_count": 8, "status": "resuming"}},
+    {"t": "10:30", "vis_m": 1200,  "airline_said": {"time": "11:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.85, "decide_by": null}, "reality": {"departures_count": 12, "status": "clear"}},
+    {"t": "11:00", "vis_m": 2000,  "airline_said": {"time": "11:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.90, "decide_by": null}, "reality": {"departures_count": 18, "status": "clear"}},
+    {"t": "11:30", "vis_m": 3000,  "airline_said": {"time": "11:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.93, "decide_by": null}, "reality": {"departures_count": 22, "status": "clear"}},
+    {"t": "12:00", "vis_m": 4000,  "airline_said": {"time": "12:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.95, "decide_by": null}, "reality": {"departures_count": 25, "status": "clear"}},
+    {"t": "12:30", "vis_m": 5000,  "airline_said": {"time": "12:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.96, "decide_by": null}, "reality": {"departures_count": 27, "status": "clear"}},
+    {"t": "13:00", "vis_m": 6000,  "airline_said": {"time": "13:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.97, "decide_by": null}, "reality": {"departures_count": 29, "status": "clear"}},
+    {"t": "13:30", "vis_m": 8000,  "airline_said": {"time": "13:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.98, "decide_by": null}, "reality": {"departures_count": 30, "status": "clear"}},
+    {"t": "14:00", "vis_m": 10000, "airline_said": {"time": "14:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.98, "decide_by": null}, "reality": {"departures_count": 31, "status": "clear"}},
+    {"t": "14:30", "vis_m": 10000, "airline_said": {"time": "14:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.99, "decide_by": null}, "reality": {"departures_count": 32, "status": "clear"}},
+    {"t": "15:00", "vis_m": 10000, "airline_said": {"time": "15:00", "reconstructed": true}, "we_said": {"verdict": "WAIT", "p_in_time": 0.99, "decide_by": null}, "reality": {"departures_count": 33, "status": "clear"}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "_placeholder": true,
+  "obs_time": "2025-12-30T08:30+05:30",
+  "vis_m": 150,
+  "age_min": 30,
+  "stale": false,
+  "raw_metar": "VIDP 300300Z 00000KT 0150 R28/1000V2000N FG VV002 18/18 Q1016 NOSIG"
+}

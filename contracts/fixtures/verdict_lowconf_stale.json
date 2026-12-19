@@ -1,0 +1,28 @@
+{
+  "_placeholder": true,
+  "verdict": "DECIDE_BY",
+  "decide_by": "2025-12-30T11:00+05:30",
+  "p_in_time": 0.45,
+  "target_time": "2025-12-30T12:00+05:30",
+  "why": "If visibility is still under 200 m at 11:00, take the 13:00 cab.",
+  "n_mornings": 9,
+  "low_confidence": true,
+  "curve": [
+    {"t": "09:00", "p": 0.10},
+    {"t": "09:30", "p": 0.20},
+    {"t": "10:00", "p": 0.33}
+  ],
+  "free_choice": {
+    "active": false,
+    "airline": "Akasa",
+    "rule": "Check your airline's delay policy",
+    "url": null
+  },
+  "conditions": {
+    "obs_time": "2025-12-30T08:00+05:30",
+    "vis_m": 180,
+    "age_min": 95,
+    "stale": true
+  },
+  "model_version": "v1"
+}

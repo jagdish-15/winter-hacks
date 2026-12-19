@@ -1,0 +1,35 @@
+{
+  "_placeholder": true,
+  "n_mornings": 94,
+  "winters": ["2022-23", "2023-24", "2024-25"],
+  "method": "Leave-one-winter-out validation. Kaplan-Meier survival curves of remaining fog duration by month x hour band x visibility band, re-fit with one winter held out each fold.",
+  "calibration": {
+    "brier_score": 0.14,
+    "reliability_bins": [
+      {"predicted": 0.1, "observed": 0.12, "n": 18},
+      {"predicted": 0.3, "observed": 0.28, "n": 22},
+      {"predicted": 0.5, "observed": 0.47, "n": 20},
+      {"predicted": 0.7, "observed": 0.69, "n": 19},
+      {"predicted": 0.9, "observed": 0.88, "n": 15}
+    ]
+  },
+  "buffer": {
+    "median_min": 55,
+    "iqr_min": [35, 80],
+    "leave_one_day_out_error_min": 18
+  },
+  "benchmark": {
+    "mornings": 12,
+    "rows": [
+      {"date": "2023-01-14", "ours_error_min": 12, "airline_latest_error_min": 65, "fixed_1100_error_min": 90},
+      {"date": "2023-12-29", "ours_error_min": 8, "airline_latest_error_min": 40, "fixed_1100_error_min": 20},
+      {"date": "2024-01-02", "ours_error_min": 20, "airline_latest_error_min": 75, "fixed_1100_error_min": 110}
+    ]
+  },
+  "limits": [
+    "Weather and backlog only; crew or aircraft issues are not modelled.",
+    "Minimum 15 mornings per month x hour band x visibility band cell; thinner cells are merged with neighbours.",
+    "Fog episodes still foggy at 18:00 IST are censored in the survival fit."
+  ],
+  "ground_truth_source": "Departure times from OpenSky ADS-B data (take-off time, not gate time)."
+}

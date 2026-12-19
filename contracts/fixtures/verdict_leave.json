@@ -1,0 +1,29 @@
+{
+  "_placeholder": true,
+  "verdict": "LEAVE",
+  "decide_by": null,
+  "p_in_time": 0.12,
+  "target_time": "2025-12-30T09:30+05:30",
+  "why": "Only 12% chance you leave by 09:30. Your train is the safer bet.",
+  "n_mornings": 19,
+  "low_confidence": false,
+  "curve": [
+    {"t": "08:00", "p": 0.02},
+    {"t": "08:30", "p": 0.05},
+    {"t": "09:00", "p": 0.08},
+    {"t": "09:30", "p": 0.12}
+  ],
+  "free_choice": {
+    "active": true,
+    "airline": "SpiceJet",
+    "rule": "Check your airline's delay policy",
+    "url": null
+  },
+  "conditions": {
+    "obs_time": "2025-12-30T08:50+05:30",
+    "vis_m": 125,
+    "age_min": 10,
+    "stale": false
+  },
+  "model_version": "v1"
+}

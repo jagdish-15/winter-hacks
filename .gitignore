@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Node
+node_modules/
+dist/
+
+# Env / secrets
+.env
+.env.*
+
+# AWS SAM build output
+.aws-sam/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Large raw data (stays local/S3)
+data/raw/**
+!data/raw/.gitkeep
+data/departures/raw/**

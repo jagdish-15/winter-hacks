@@ -1,0 +1,2 @@
+# Intentionally empty: this is what the Lambda EngineLayer installs.
+# rykn_engine has no runtime dependencies (see requirements-offline.txt for pipeline/notebook deps).

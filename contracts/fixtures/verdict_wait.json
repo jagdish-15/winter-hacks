@@ -1,0 +1,29 @@
+{
+  "_placeholder": true,
+  "verdict": "WAIT",
+  "decide_by": null,
+  "p_in_time": 0.82,
+  "target_time": "2025-12-30T08:00+05:30",
+  "why": "On 31 similar mornings, flights got out by 08:00 82% of the time.",
+  "n_mornings": 31,
+  "low_confidence": false,
+  "curve": [
+    {"t": "06:30", "p": 0.05},
+    {"t": "07:00", "p": 0.21},
+    {"t": "07:30", "p": 0.48},
+    {"t": "08:00", "p": 0.82}
+  ],
+  "free_choice": {
+    "active": false,
+    "airline": "Air India",
+    "rule": "Check your airline's delay policy",
+    "url": null
+  },
+  "conditions": {
+    "obs_time": "2025-12-30T06:45+05:30",
+    "vis_m": 500,
+    "age_min": 15,
+    "stale": false
+  },
+  "model_version": "v1"
+}

@@ -1,0 +1,17 @@
+{
+  "_placeholder": true,
+  "airline": "IndiGo",
+  "scheduled_dep": "2025-12-30T06:00+05:30",
+  "current_new_time": "2025-12-30T10:00+05:30",
+  "now": "2025-12-30T09:00+05:30",
+  "mode": "fallback",
+  "deadline": null,
+  "flight_duration_min": 135,
+  "fallback": {
+    "type": "train",
+    "dep": "2025-12-30T11:00+05:30",
+    "arr": "2025-12-31T06:00+05:30",
+    "minutes_to_reach": 45
+  },
+  "bags_checked": true
+}

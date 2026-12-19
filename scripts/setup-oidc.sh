@@ -33,9 +33,26 @@ echo
 PROVIDER_ARN="arn:aws:iam::${ACCOUNT_ID}:oidc-provider/${PROVIDER_HOST}"
 
 # Step 1 - the OIDC provider is one per AWS account, so it may already exist.
+# An existing one may have been made for another tool with a different audience;
+# without sts.amazonaws.com in its client ID list every assume-role fails with
+# "Not authorized to perform sts:AssumeRoleWithWebIdentity".
 if aws iam get-open-id-connect-provider \
     --open-id-connect-provider-arn "$PROVIDER_ARN" >/dev/null 2>&1; then
-  echo "[1/3] OIDC provider already present, leaving it alone."
+  AUDIENCES="$(aws iam get-open-id-connect-provider \
+    --open-id-connect-provider-arn "$PROVIDER_ARN" \
+    --query 'ClientIDList' --output text | tr '\t' ' ')"
+  case " $AUDIENCES " in
+    *" sts.amazonaws.com "*)
+      echo "[1/3] OIDC provider present, audience already correct."
+      ;;
+    *)
+      aws iam add-client-id-to-open-id-connect-provider \
+        --open-id-connect-provider-arn "$PROVIDER_ARN" \
+        --client-id sts.amazonaws.com
+      echo "[1/3] OIDC provider present but was missing the sts.amazonaws.com"
+      echo "      audience (had: ${AUDIENCES:-none}). Added it."
+      ;;
+  esac
 else
   aws iam create-open-id-connect-provider \
     --url "https://${PROVIDER_HOST}" \

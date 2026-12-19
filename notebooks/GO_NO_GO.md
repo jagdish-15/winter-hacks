@@ -58,4 +58,67 @@ threshold tuning (500–1000 m, where 7 % last past 15:00) is still open. → **
 
 ## Test 2 — Do departures resume a predictable time after fog clears? (Sprint A2)
 
-_TODO in A2: for fog days with departures, (resumed − fog cleared) in minutes: median, IQR, days within ±60 min of median._
+**Question:** on fog mornings, how long after fog clears do departures resume, and how steady is that gap? Test 1 showed
+dense fog at 09:00 nearly always lifts by noon (median 10:00, p90 11:30). So the product adds value over "fog lifts by
+~11:30" only if the backlog gap that follows is long and variable.
+
+**Data:** OpenSky `/flights/departure?airport=VIDP`, one UTC day per query (`pipeline/opensky/pull.py`, details in
+`data/departures/README.md`). OpenSky serves VIDP only from **2022-12-20**, a rolling ~4-year window, so only 4 winters
+are covered (2022-23 → 2025-26). Pulled: all **43** fog-at-09:00 mornings from `fog_days.csv` in that window, plus **20**
+clear winter days as the baseline. Departures = passenger-airline callsigns (IGO, AIC, AXB, SEJ, AKJ, VTI, IAD, GOW, LLR);
+`firstSeen` ≈ take-off. Fog start and clearance at each threshold come from the METARs (same episode rules as Test 1).
+
+**Definitions** (`pipeline/opensky/resumption.py`; 30-min IST slots; baseline = clear-day median per slot):
+- **Stoppage:** ≥ 2 consecutive slots (1 h) below 50 % of baseline, starting inside the fog episode. A single low
+  half-hour is noise: it happens on 5 of 20 clear days, while a 1-hour run happens on none.
+- **Departures resumed** (SPEC §4): the first slot ≥ 50 % of baseline after the last stoppage.
+  **Gap = resumed − fog cleared.** A negative gap means departures restarted while it was still foggy.
+- **Backlog cleared:** the first slot, counted from resumption or from fog clearance on no-stoppage days, where that slot
+  and the next are both ≥ 90 % of baseline. Reported in minutes after fog cleared.
+- **Fog throughput:** departures during the fog ÷ baseline for those slots. **Deficit:** the departures missing during
+  fog, expressed as minutes of normal capacity (the size of the airport-wide queue).
+- **Data quality:** a slot with zero departures from *any* operator while visibility is ≥ 200 m is treated as a receiver
+  outage and masked. A day is excluded if departures from clearance to 16:00 are < 50 % of baseline: this drops
+  2022-12-20 (the first, partial OpenSky day) and 2023-12-02 (the feed died at 11:00).
+
+**Reproduce:** `python pipeline/opensky/resumption.py` → `data/departures/slots.json`, `data/departures/resumption.json`.
+
+| threshold | fog mornings usable | ≥ 1 h stoppage | no stoppage | gap median | gap IQR (p25 … p75) | gap p90 | within ±60 min of median | backlog cleared after fog: median (p90) | departures during fog vs normal: median (p10) | deficit: median (p90) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **200 m** | **41** | **6** | **35** | **−105 min** | **98 (−165 … −68)** | **−15** | **3 / 6** | **30 (150) min** | **86 % (66 %)** | **34 (97) min** |
+| 500 m | 40 | 6 | 34 | −180 min | 83 (−233 … −150) | −90 | 4 / 6 | 0 (120) min | 87 % (72 %) | 45 (106) min |
+| 1000 m | 34 | 6 | 28 | −270 min | 218 (−300 … −83) | +15 | 3 / 6 | 0 (162) min | 88 % (71 %) | 47 (120) min |
+
+Usable counts are lower at 500 m and 1000 m because more episodes are censored (still foggy at 18:00 or across a data
+gap): 1 at 500 m and 7 at 1000 m. One fog-day probe (2013-01-01) is outside OpenSky's window. Gaps fall on 30-min steps
+because METARs come every 30 min.
+
+The 6 mornings with a real stoppage (200 m):
+
+| date | fog cleared | departures resumed | gap | stopped for | fog throughput |
+|---|---|---|---|---|---|
+| 2023-01-09 | 11:00 | 09:00 | −120 | 1 h | 82 % |
+| 2023-12-25 | 10:00 | 07:00 | −180 | 1 h | 64 % |
+| 2023-12-27 | 11:30 | 08:30 | −180 | 1 h | 82 % |
+| 2024-01-14 | 11:30 | 10:00 | −90 | 4.5 h (from 05:30) | 32 % |
+| 2024-11-13 | 10:00 | 10:30 | +30 | 1 h | 86 % |
+| 2025-12-15 | 10:30 | 09:30 | −60 | 4 h (from 05:30) | 16 % |
+
+Fog-time throughput by airline (200 m, 41 mornings): IndiGo **80 %**, Air India + Vistara 90 %, SpiceJet 94 %,
+Air India Express 98 %, Akasa 104 %.
+
+**Limits:** OpenSky only counts take-offs. Cancelled flights lower demand, which makes throughput look better than
+passengers felt it. Counts say nothing about any one flight's delay. The data covers only 4 winters. 15 of the 20 clear
+baseline days are in February, because clear Dec–Jan mornings are rare.
+
+**Verdict (Test 2):** No. The backlog gap is neither long nor variable enough. Departures at Delhi do not wait for the
+fog to lift. On 35 of 41 fog mornings (85 %), passenger departures never fell below half of normal for even an hour. A
+typical fog morning ran at 86 % of clear-day throughput, so the airport-wide queue was about 34 min of capacity (p90
+97 min). On the 6 mornings where departures did stop, they restarted a median **105 min before** visibility reached
+200 m (IQR 98 min). Only one of the six restarted after clearance. At 500 m and 1000 m the restart came even earlier.
+So SPEC §3's model (departure = fog clearing + backlog buffer) would be wrong in a fixed direction: it predicts take-offs
+too late. Airport-level odds built from it add nothing over "fog lifts by ~11:30", and both misread the situation in the
+same way. The real variation is *which* flights wait: IndiGo ran at 80 % in fog, Air India Express at 98 %, which points
+to airline and crew CAT III readiness. Airport-wide METAR + OpenSky counts cannot map that to a passenger's own flight.
+→ **Test 2: FAIL as specified.** By the go/no-go rule (either test fails → stop), this points to **no-go** unless the
+team reframes the model, for example per-airline throughput in fog instead of fog clearing + buffer. The team decides.
